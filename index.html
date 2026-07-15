@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>책으로 만드는 영상 _ 북트레일러</title>
+<style>
+  :root{
+    --bg:#0f1b2d; --bg2:#16263f; --card:#1d3050; --accent:#f5c96b;
+    --text:#f2ede3; --sub:#a8b4c8;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:'Segoe UI','Malgun Gothic','Apple SD Gothic Neo',sans-serif;
+    background:linear-gradient(160deg,var(--bg) 0%,var(--bg2) 100%);
+    color:var(--text); min-height:100vh; display:flex; flex-direction:column;
+  }
+  header{text-align:center; padding:48px 16px 24px}
+  header .deco{font-size:34px; letter-spacing:6px}
+  h1{font-size:clamp(24px,4vw,40px); font-weight:800; margin-top:10px}
+  h1 .thin{color:var(--accent)}
+  header p{color:var(--sub); margin-top:10px; font-size:15px}
+  main{flex:1; width:100%; max-width:1200px; margin:0 auto; padding:16px 20px 40px}
+  .grid{
+    display:grid; gap:22px;
+    grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+  }
+  .card{
+    background:var(--card); border-radius:14px; overflow:hidden; cursor:pointer;
+    border:1px solid rgba(255,255,255,.07);
+    transition:transform .2s ease, box-shadow .2s ease;
+  }
+  .card:hover,.card:focus-visible{
+    transform:translateY(-5px);
+    box-shadow:0 12px 28px rgba(0,0,0,.45);
+    outline:none; border-color:var(--accent);
+  }
+  .thumb{position:relative; aspect-ratio:16/9; background:#000}
+  .thumb video{width:100%; height:100%; object-fit:cover; display:block; pointer-events:none}
+  .play{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    background:rgba(0,0,0,.25); transition:background .2s;
+  }
+  .card:hover .play{background:rgba(0,0,0,.05)}
+  .play span{
+    width:56px; height:56px; border-radius:50%; background:rgba(245,201,107,.92);
+    display:flex; align-items:center; justify-content:center;
+    font-size:22px; color:#12203a; padding-left:5px;
+  }
+  .card h2{font-size:17px; font-weight:700; padding:14px 16px 16px; line-height:1.4}
+  footer{
+    text-align:center; padding:26px 16px; color:var(--sub); font-size:14px;
+    border-top:1px solid rgba(255,255,255,.08);
+  }
+  footer b{color:var(--text)}
+  /* ---------- 재생 모달 ---------- */
+  #modal{
+    position:fixed; inset:0; background:rgba(5,10,20,.92); z-index:100;
+    display:none; align-items:center; justify-content:center; padding:24px;
+  }
+  #modal.open{display:flex}
+  #modalBox{position:relative; width:min(1100px,96vw)}
+  #modalBox video{
+    width:100%; max-height:82vh; border-radius:10px; background:#000; display:block;
+  }
+  #modalTitle{
+    color:var(--text); font-size:18px; font-weight:700; text-align:center; margin-top:14px;
+  }
+  #closeBtn{
+    position:absolute; top:-46px; right:0;
+    width:40px; height:40px; border-radius:50%; border:none; cursor:pointer;
+    background:rgba(255,255,255,.14); color:#fff; font-size:20px; line-height:1;
+    transition:background .15s, transform .15s;
+  }
+  #closeBtn:hover{background:var(--accent); color:#12203a; transform:rotate(90deg)}
+  @media (max-width:600px){
+    header{padding:34px 12px 16px}
+    #closeBtn{top:-44px}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="deco">📖 🎬</div>
+  <h1>책으로 만드는 영상 <span class="thin">_ 북트레일러</span></h1>
+  <p>한 권의 책이 한 편의 영상이 되었습니다 · 카드를 클릭하면 큰 화면으로 감상할 수 있어요</p>
+</header>
+
+<main>
+  <div class="grid" id="grid"></div>
+</main>
+
+<footer>
+  배포 · <b>남해제일고등학교 독서동아리</b></footer>
+
+<!-- 재생 모달 -->
+<div id="modal" role="dialog" aria-modal="true" aria-label="영상 크게 보기">
+  <div id="modalBox">
+    <button id="closeBtn" aria-label="닫기 (ESC)">✕</button>
+    <video id="modalVideo" controls playsinline></video>
+    <div id="modalTitle"></div>
+  </div>
+</div>
+
+<script>
+const BOOKS = [
+  "세계를 건너 너에게 갈게",
+  "순례주택",
+  "싯다르타",
+  "아몬드",
+  "언젠가 우리가 같은 별을 바라본다면",
+  "초보 노인입니다",
+  "나루토"
+];
+
+const grid = document.getElementById("grid");
+const modal = document.getElementById("modal");
+const modalVideo = document.getElementById("modalVideo");
+const modalTitle = document.getElementById("modalTitle");
+const closeBtn = document.getElementById("closeBtn");
+let lastFocus = null;
+
+/* 카드 생성 — 모든 영상이 대시보드에 표시 */
+BOOKS.forEach(title => {
+  const src = encodeURI("videos/" + title + ".mp4");
+  const card = document.createElement("div");
+  card.className = "card";
+  card.tabIndex = 0;
+  card.setAttribute("role", "button");
+  card.setAttribute("aria-label", title + " 크게 보기");
+  card.innerHTML =
+    '<div class="thumb">' +
+      '<video muted preload="metadata" src="' + src + '#t=0.5"></video>' +
+      '<div class="play"><span>▶</span></div>' +
+    '</div>' +
+    '<h2>' + title + '</h2>';
+  const open = () => openModal(src, title, card);
+  card.addEventListener("click", open);
+  card.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
+  });
+  grid.appendChild(card);
+});
+
+/* 모달 열기 */
+function openModal(src, title, fromEl) {
+  lastFocus = fromEl;
+  modalVideo.src = src;
+  modalTitle.textContent = title;
+  modal.classList.add("open");
+  document.body.style.overflow = "hidden";
+  modalVideo.play().catch(() => {});
+  closeBtn.focus();
+}
+
+/* 모달 닫기 → 영상 정지 후 원래 화면 복귀 */
+function closeModal() {
+  if (!modal.classList.contains("open")) return;
+  modalVideo.pause();
+  modalVideo.removeAttribute("src");
+  modalVideo.load();
+  modal.classList.remove("open");
+  document.body.style.overflow = "";
+  if (lastFocus) lastFocus.focus();
+}
+
+closeBtn.addEventListener("click", closeModal);          /* ✕ 버튼 */
+document.addEventListener("keydown", e => {              /* ESC 키 */
+  if (e.key === "Escape") closeModal();
+});
+modal.addEventListener("click", e => {                   /* 바깥 클릭 */
+  if (e.target === modal) closeModal();
+});
+</script>
+</body>
+</html>
